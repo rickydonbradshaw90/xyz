@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Member Access</title>
+  <style>
+    :root {
+      --bg: #0a0a0d;
+      --surface: #131317;
+      --surface-2: #19191f;
+      --border: rgba(255, 255, 255, 0.07);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --accent: #e5322d;
+      --accent-hover: #f0443e;
+      --accent-dim: rgba(229, 50, 45, 0.14);
+      --text: #f4f3f1;
+      --text-2: #a7a5b0;
+      --muted: #6b6976;
+      --success: #2fd38a;
+      --success-dim: rgba(47, 211, 138, 0.1);
+      --warning: #f3b13c;
+      --warning-dim: rgba(243, 177, 60, 0.1);
+      --danger: #ff7a6b;
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 340px;
+      background: radial-gradient(120% 60% at 50% -10%, rgba(229, 50, 45, 0.16), transparent 60%), var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container { padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 16px; }
+
+    /* Header */
+    .header { display: flex; align-items: center; gap: 11px; }
+    .brand {
+      width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 17px;
+      background: linear-gradient(145deg, rgba(229, 50, 45, 0.28), rgba(229, 50, 45, 0.08));
+      border: 1px solid rgba(229, 50, 45, 0.3);
+    }
+    .title-group { flex: 1; min-width: 0; }
+    h1 { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+    .subtitle { color: var(--muted); font-size: 11.5px; margin-top: 1px; }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 24px; padding: 0 10px;
+      font-size: 11px; font-weight: 600; color: var(--text-2);
+      border: 1px solid var(--border); border-radius: 999px; background: rgba(255, 255, 255, 0.03);
+      white-space: nowrap;
+    }
+    .status-pill.active { color: var(--success); border-color: rgba(47, 211, 138, 0.28); background: var(--success-dim); }
+    .status-pill.expired { color: var(--danger); border-color: rgba(255, 122, 107, 0.25); background: rgba(255, 122, 107, 0.08); }
+    .status-pill.waiting { color: var(--warning); border-color: rgba(243, 177, 60, 0.28); background: var(--warning-dim); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .status-pill.active .dot { animation: pulse 1.8s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(47, 211, 138, 0.55); } 50% { box-shadow: 0 0 0 4px rgba(47, 211, 138, 0); } }
+
+    .divider { height: 1px; background: var(--border); }
+
+    /* Messages */
+    .message { display: none; padding: 10px 12px; border-radius: 10px; font-size: 12px; line-height: 1.45; }
+    .message.error { display: block; background: var(--accent-dim); border: 1px solid rgba(229, 50, 45, 0.28); color: var(--danger); }
+    .message.success { display: block; background: var(--success-dim); border: 1px solid rgba(47, 211, 138, 0.22); color: var(--success); }
+    .message.warning { display: block; background: var(--warning-dim); border: 1px solid rgba(243, 177, 60, 0.22); color: var(--warning); }
+
+    /* Sections — popup.js shows exactly one */
+    .section { display: none; }
+    .section.visible { display: flex; flex-direction: column; gap: 12px; }
+
+    /* Form */
+    .form-group { display: flex; flex-direction: column; gap: 8px; }
+    .field-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+
+    #codeInput {
+      width: 100%; height: 50px; padding: 0 14px;
+      background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius);
+      color: var(--text); font-family: var(--mono); font-size: 18px; font-weight: 600;
+      letter-spacing: 0.26em; text-transform: uppercase; text-align: center;
+      outline: none; transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+    }
+    #codeInput:hover { background: var(--surface-2); }
+    #codeInput:focus { border-color: rgba(229, 50, 45, 0.7); box-shadow: 0 0 0 3px var(--accent-dim); background: var(--surface-2); }
+    #codeInput::placeholder { color: var(--muted); font-family: var(--font); font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+
+    .remember { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; align-self: flex-start; }
+    .remember input {
+      appearance: none; -webkit-appearance: none; width: 16px; height: 16px; margin: 0; cursor: pointer;
+      border: 1px solid var(--border-strong); border-radius: 5px; background: var(--surface);
+      display: grid; place-content: center; transition: background-color 0.15s, border-color 0.15s;
+    }
+    .remember input::after {
+      content: ""; width: 8px; height: 4px; margin-top: -2px;
+      border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) scale(0);
+      transition: transform 0.12s;
+    }
+    .remember input:checked { background: var(--accent); border-color: var(--accent); }
+    .remember input:checked::after { transform: rotate(-45deg) scale(1); }
+    .remember input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .remember span { color: var(--text-2); font-size: 12px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; height: 44px; padding: 0 14px;
+      border: none; border-radius: var(--radius);
+      background: linear-gradient(180deg, var(--accent-hover), var(--accent)); color: #fff;
+      box-shadow: 0 4px 14px rgba(229, 50, 45, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      font-family: var(--font); font-size: 13.5px; font-weight: 650;
+      cursor: pointer; transition: filter 0.15s, transform 0.1s, opacity 0.15s;
+    }
+    .btn:hover:not(:disabled) { filter: brightness(1.06); }
+    .btn:active:not(:disabled) { transform: scale(0.985); }
+    .btn:disabled { opacity: 0.55; cursor: default; }
+    .btn:focus-visible, .btn-ghost:focus-visible, .footer-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .btn-success {
+      background: linear-gradient(180deg, #3ee09a, var(--success)); color: #04140c;
+      box-shadow: 0 6px 18px rgba(47, 211, 138, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .btn-ghost {
+      width: 100%; height: 36px;
+      background: transparent; border: 1px solid var(--border); border-radius: var(--radius);
+      color: var(--text-2); font-family: var(--font); font-size: 12px; font-weight: 500;
+      cursor: pointer; transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+    }
+    .btn-ghost:hover { border-color: var(--border-strong); color: var(--text); background: rgba(255, 255, 255, 0.03); }
+
+    .icon { width: 15px; height: 15px; flex-shrink: 0; }
+
+    /* Session card */
+    .session-card {
+      border-radius: 14px; padding: 14px;
+      background: linear-gradient(160deg, rgba(47, 211, 138, 0.1), rgba(255, 255, 255, 0.02) 60%);
+      border: 1px solid rgba(47, 211, 138, 0.18);
+    }
+    .session-top { display: flex; align-items: center; justify-content: space-between; }
+    .session-label { color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+    .live { display: inline-flex; align-items: center; gap: 6px; color: var(--success); font-size: 11.5px; font-weight: 600; }
+    .live .dot { animation: pulse 1.8s ease-in-out infinite; }
+    .ends { margin-top: 10px; font-size: 26px; font-weight: 750; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; text-transform: uppercase; }
+    .slot-line { margin-top: 2px; color: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+    .wait-card {
+      border-radius: 14px; padding: 14px;
+      background: linear-gradient(160deg, rgba(243, 177, 60, 0.11), rgba(255, 255, 255, 0.02) 60%);
+      border: 1px solid rgba(243, 177, 60, 0.2);
+    }
+    .wait-top { display: flex; align-items: center; justify-content: space-between; }
+    .wait-chip { display: inline-flex; align-items: center; gap: 5px; color: var(--warning); font-size: 11.5px; font-weight: 600; }
+    .wait-chip svg { width: 13px; height: 13px; }
+    .wait-time { margin-top: 10px; display: flex; align-items: baseline; gap: 8px; }
+    .wait-time[hidden] { display: none; }
+    .wait-start { font-size: 26px; font-weight: 750; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .wait-date { color: var(--warning); font-size: 12px; font-weight: 600; }
+    .waiting-text { margin-top: 6px; color: var(--text-2); font-size: 12px; line-height: 1.5; }
+
+    .wait-card[hidden] { display: none; }
+
+    /* Account being prepared */
+    .prep-card {
+      display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 14px;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015) 60%);
+      border: 1px solid var(--border-strong);
+    }
+    .prep-card[hidden] { display: none; }
+    .prep-spin {
+      width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%;
+      border: 2.5px solid rgba(243, 177, 60, 0.18); border-top-color: var(--warning);
+      animation: spin 0.9s linear infinite;
+    }
+    .prep-title { font-size: 13.5px; font-weight: 650; }
+    .prep-text { margin-top: 3px; color: var(--text-2); font-size: 12px; line-height: 1.5; }
+    .prep-hint { margin-top: 7px; color: var(--muted); font-size: 11.5px; }
+
+    /* Slot ended */
+    .ended-card {
+      display: flex; gap: 11px; align-items: flex-start; padding: 13px 14px; border-radius: 14px;
+      background: linear-gradient(160deg, rgba(255, 122, 107, 0.1), rgba(255, 255, 255, 0.02) 60%);
+      border: 1px solid rgba(255, 122, 107, 0.2);
+    }
+    .ended-card[hidden] { display: none; }
+    .ended-icon {
+      width: 30px; height: 30px; flex-shrink: 0; border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(255, 122, 107, 0.12); color: var(--danger);
+    }
+    .ended-icon svg { width: 16px; height: 16px; }
+    .ended-title { font-size: 13px; font-weight: 650; }
+    .ended-text { margin-top: 2px; color: var(--text-2); font-size: 12px; line-height: 1.45; }
+    .ended-hint { margin-top: 6px; color: var(--muted); font-size: 11.5px; }
+
+    /* Loading */
+    #loadingSection.visible { align-items: center; padding: 22px 0 18px; gap: 10px; }
+    .spinner { width: 24px; height: 24px; border: 2px solid var(--border-strong); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { color: var(--muted); font-size: 12px; }
+
+    /* Footer */
+    .footer-link { align-self: center; color: var(--muted); font-size: 11.5px; text-decoration: none; padding: 2px 4px; border-radius: 4px; transition: color 0.15s; }
+    .footer-link:hover { color: var(--text); }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+      .dot { animation: none !important; }
+      .spinner { animation-duration: 1.5s; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <!-- Header -->
+  <header class="header">
+    <div class="brand" aria-hidden="true">🔥</div>
+    <div class="title-group">
+      <h1>Member Access</h1>
+      <div class="subtitle">Secure session</div>
+    </div>
+    <div class="status-pill" id="statusPill" role="status">
+      <span class="dot"></span>
+      <span id="statusText">Idle</span>
+    </div>
+  </header>
+
+  <div class="divider"></div>
+  <div class="message" id="message" role="alert"></div>
+
+  <!-- Code Entry Section -->
+  <div class="section" id="codeSection">
+    <div class="ended-card" id="endedCard" hidden>
+      <span class="ended-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M4 4l16 16"/></svg></span>
+      <div>
+        <p class="ended-title">Slot ended</p>
+        <p class="ended-text" id="endedText">This slot has ended.</p>
+        <p class="ended-hint">Enter a new code to start another session.</p>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="field-label" for="codeInput">Access code</label>
+      <input type="text" id="codeInput" placeholder="Enter your code" maxlength="10" autocomplete="off" spellcheck="false"/>
+    </div>
+    <label class="remember">
+      <input type="checkbox" id="rememberCode"/>
+      <span>Remember code</span>
+    </label>
+    <button class="btn" id="accessBtn">Check Access</button>
+  </div>
+
+  <!-- Loading Section -->
+  <div class="section" id="loadingSection">
+    <div class="spinner" aria-hidden="true"></div>
+    <p class="loading-text" id="loadingText">Checking access…</p>
+  </div>
+
+  <!-- Active Session -->
+  <div class="section" id="activeSection">
+    <div class="session-card">
+      <div class="session-top">
+        <span class="session-label">Ends at</span>
+        <span class="live"><span class="dot"></span>Live</span>
+      </div>
+      <div class="ends" id="expiresAt">—</div>
+      <div class="slot-line">Slot <span id="slotTime">—</span></div>
+    </div>
+    <button class="btn btn-success" id="launchBtn">Open Website</button>
+    <button class="btn-ghost" id="clearBtn">Reset Access</button>
+  </div>
+
+  <!-- Waiting Section -->
+  <div class="section" id="waitingSection">
+    <div class="prep-card" id="prepCard" hidden>
+      <span class="prep-spin" aria-hidden="true"></span>
+      <div>
+        <p class="prep-title">Preparing your account</p>
+        <p class="prep-text" id="prepText">Please wait…</p>
+        <p class="prep-hint">Tap Check Again in a minute.</p>
+      </div>
+    </div>
+    <div class="wait-card" id="waitCard">
+      <div class="wait-top">
+        <span class="session-label">Starts at</span>
+        <span class="wait-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Upcoming</span>
+      </div>
+      <div class="wait-time">
+        <span class="wait-start" id="waitStart">—</span>
+        <span class="wait-date" id="waitDate"></span>
+      </div>
+      <p class="waiting-text">Tap Check Again once your slot starts.</p>
+    </div>
+    <button class="btn" id="retryBtn">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg>
+      Check Again
+    </button>
+    <button class="btn-ghost" id="clearBtn2">Reset Access</button>
+  </div>
+
+  <div class="divider"></div>
+  <a class="footer-link" href="https://flingboss.in" target="_blank" rel="noopener">Book your access code →</a>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
